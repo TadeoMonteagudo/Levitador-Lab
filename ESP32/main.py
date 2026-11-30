@@ -1,11 +1,12 @@
 # ============================================================
 # main.py - Control PID ESP32 + MQTT
-#   - Frecuencia fija 160 MHz (estable con WiFi)
-#   - LOW_POWER: solo heartbeat de modo cada 20 s
-#   - Reconexión WiFi con limpieza de driver
+#   - Modo REMOTO (MQTT) o MANUAL (4 potenciómetros)
+#   - Selector: switch físico GPIO 23 o botón HTML
+#   - LOW_POWER: solo heartbeat cada 20s
+#   - Frecuencia fija 160MHz (estable con WiFi)
 # ============================================================
 import uasyncio as asyncio
-from machine import Pin, PWM
+from machine import Pin, PWM, ADC
 import machine
 import network
 import json
@@ -27,15 +28,17 @@ CLIENT_ID   = "esp32_pid_unlam_01"
 TOPIC_PUB   = b"esp32/datos"
 TOPIC_SUB   = b"esp32/ordenes"
 
-# Heartbeat en LOW_POWER (mantiene asociación WiFi sin gastar tráfico)
 HEARTBEAT_LP_S = 20
-
-# Frecuencia fija: 160 MHz es estable con WiFi y consume menos que 240.
-# NO bajar a 80 MHz con WiFi activo: resetea el driver (Wifi Internal State Error).
-CPU_FREQ_HZ = 160_000_000
+CPU_FREQ_HZ    = 160_000_000
 
 USE_ENB_GPIO    = False   # ENB -> GPIO 21
 USE_SENSOR_GATE = False   # MOSFET VCC HC-SR04 -> GPIO 22
+
+# Rango PWM útil del L298N.
+# 550-650 funciona. Subir a 750-850 si el motor no alcanza setpoints altos.
+PWM_MIN  = 550
+PWM_MAX  = 650
+PWM_BASE = 600
 
 
 # ============================================================
@@ -63,10 +66,38 @@ ALTURA_MAXIMA_CM = 48.0
 
 
 # ============================================================
-# 3. ESTADO
+# 3. SELECTOR DE ORIGEN (switch físico + potenciómetros)
+# ============================================================
+# Switch en GPIO 23 con pullup:
+#   HIGH (abierto)  = REMOTO  (default seguro si no está cableado)
+#   LOW  (a GND)    = MANUAL
+switch_pin = Pin(23, Pin.IN, Pin.PULL_UP)
+last_switch_level    = switch_pin.value()
+pending_switch_level = last_switch_level
+pending_since        = time.ticks_ms()
+SWITCH_DEBOUNCE_MS   = 100
+
+origen = "MANUAL" if last_switch_level == 0 else "REMOTO"
+
+# Potenciómetros en ADC1 (seguros con WiFi)
+pot_kp = ADC(Pin(32)); pot_kp.atten(ADC.ATTN_11DB)
+pot_ki = ADC(Pin(33)); pot_ki.atten(ADC.ATTN_11DB)
+pot_kd = ADC(Pin(34)); pot_kd.atten(ADC.ATTN_11DB)
+pot_sp = ADC(Pin(36)); pot_sp.atten(ADC.ATTN_11DB)
+
+KP_RNG = (0.0, 10.0)
+KI_RNG = (0.0, 5.0)
+KD_RNG = (0.0, 2.0)
+SP_RNG = (5.0, 45.0)
+
+POT_ALPHA = 0.3   # filtro EMA de los potenciómetros
+
+
+# ============================================================
+# 4. ESTADO GLOBAL
 # ============================================================
 pid = PID(kp=2.0, ki=0.5, kd=0.1, sp=20.0,
-          pwm_min=550, pwm_max=650, pwm_base=600)
+          pwm_min=PWM_MIN, pwm_max=PWM_MAX, pwm_base=PWM_BASE)
 pid.salida = 0
 
 modo = "LOW_POWER"
@@ -79,7 +110,7 @@ _wlan = network.WLAN(network.STA_IF)
 
 
 # ============================================================
-# 4. HELPERS
+# 5. HELPERS
 # ============================================================
 def set_enb(active):
     if enb is not None:
@@ -100,7 +131,6 @@ def wifi_pm(mode):
 
 
 def wifi_reconectar():
-    """Reconexión limpia: apaga, prende, conecta."""
     try:
         _wlan.active(False)
         time.sleep_ms(200)
@@ -112,7 +142,53 @@ def wifi_reconectar():
 
 
 # ============================================================
-# 5. SENSOR
+# 6. POTENCIÓMETROS
+# ============================================================
+def _read_pot(adc, rng, prev):
+    raw = adc.read_u16()                                 # 0-65535
+    val = rng[0] + (raw / 65535.0) * (rng[1] - rng[0])
+    return prev * (1 - POT_ALPHA) + val * POT_ALPHA
+
+
+def leer_potencias():
+    pid.kp = _read_pot(pot_kp, KP_RNG, pid.kp)
+    pid.ki = _read_pot(pot_ki, KI_RNG, pid.ki)
+    pid.kd = _read_pot(pot_kd, KD_RNG, pid.kd)
+    pid.sp = _read_pot(pot_sp, SP_RNG, pid.sp)
+
+
+# ============================================================
+# 7. SWITCH FÍSICO (polling con debounce + edge detection)
+# ============================================================
+def poll_switch():
+    global origen, last_switch_level, pending_switch_level, pending_since
+    level = switch_pin.value()
+    now = time.ticks_ms()
+
+    # Cambio detectado: reiniciar debounce
+    if level != pending_switch_level:
+        pending_switch_level = level
+        pending_since = now
+        return
+
+    # Sin cambio respecto del último aceptado
+    if level == last_switch_level:
+        return
+
+    # Nuevo nivel debe estar estable por >SWITCH_DEBOUNCE_MS
+    if time.ticks_diff(now, pending_since) < SWITCH_DEBOUNCE_MS:
+        return
+
+    last_switch_level = level
+    nuevo = "MANUAL" if level == 0 else "REMOTO"
+    if nuevo != origen:
+        origen = nuevo
+        pid.reset()
+        print("[ORIGEN] switch fisico ->", origen)
+
+
+# ============================================================
+# 8. SENSOR ULTRASÓNICO
 # ============================================================
 def medir_altura_suelo_cm():
     trigger.value(0)
@@ -144,14 +220,15 @@ def medir_altura_suelo_cm():
 
 
 # ============================================================
-# 6. CALLBACK MQTT
+# 9. CALLBACK MQTT
 # ============================================================
 def al_recibir_mensaje(topic, msg):
-    global modo
+    global modo, origen
     try:
         data = json.loads(msg.decode())
         print("[MQTT RX]", data)
 
+        # ---- Modo (RUN / LOW_POWER) ----
         if "modo" in data:
             nuevo = str(data["modo"]).upper()
             if nuevo in ("RUN", "LOW_POWER") and nuevo != modo:
@@ -167,41 +244,57 @@ def al_recibir_mensaje(topic, msg):
                     set_enb(False)
                     set_sensor_power(False)
                     print("[MODO] LOW_POWER")
-            elif nuevo not in ("RUN", "LOW_POWER"):
-                print("[MODO] Desconocido:", nuevo)
 
+        # ---- Origen (REMOTO / MANUAL) por MQTT ----
+        if "origen" in data:
+            nuevo_origen = str(data["origen"]).upper()
+            if nuevo_origen in ("REMOTO", "MANUAL") and nuevo_origen != origen:
+                origen = nuevo_origen
+                pid.reset()
+                print("[ORIGEN] MQTT ->", origen)
+
+        # ---- Parámetros PID (solo si estamos en REMOTO) ----
         kp = data.get("kp", None)
         ki = data.get("ki", None)
         kd = data.get("kd", None)
         sp_nuevo = data.get("sp", None)
 
-        sp_cambio = False
-        if sp_nuevo is not None:
-            try:
-                sp_cambio = abs(float(sp_nuevo) - pid.sp) > 0.01
-            except Exception:
-                pass
+        if origen == "REMOTO":
+            sp_cambio = False
+            if sp_nuevo is not None:
+                try:
+                    sp_cambio = abs(float(sp_nuevo) - pid.sp) > 0.01
+                except Exception:
+                    pass
 
-        if sp_cambio:
-            pid.actualizar(kp=kp, ki=ki, kd=kd, sp=sp_nuevo)
-            pid.reset()
-            print("[PID] SP -> {} (reset)".format(pid.sp))
-        elif any(v is not None for v in (kp, ki, kd)):
-            pid.actualizar(kp=kp, ki=ki, kd=kd)
-            print("[PID] kp={} ki={} kd={}".format(pid.kp, pid.ki, pid.kd))
+            if sp_cambio:
+                pid.actualizar(kp=kp, ki=ki, kd=kd, sp=sp_nuevo)
+                pid.reset()
+                print("[PID] SP -> {} (reset)".format(pid.sp))
+            elif any(v is not None for v in (kp, ki, kd)):
+                pid.actualizar(kp=kp, ki=ki, kd=kd)
+                print("[PID] kp={} ki={} kd={}".format(pid.kp, pid.ki, pid.kd))
+        else:
+            if any(v is not None for v in (kp, ki, kd, sp_nuevo)):
+                print("[PID] Ignorado (origen MANUAL activo)")
 
     except Exception as e:
         print("[MQTT] Error parseando JSON:", e)
 
 
 # ============================================================
-# 7. CONTROL LOOP
+# 10. CONTROL LOOP
 # ============================================================
 async def control_loop():
     global altura_filtrada
 
     while True:
+        poll_switch()   # chequeo del switch en cada iteración
+
         if modo == "RUN":
+            if origen == "MANUAL":
+                leer_potencias()   # actualiza kp/ki/kd/sp desde los pots
+
             medicion = medir_altura_suelo_cm()
             if medicion >= 0:
                 if altura_filtrada == 0.0:
@@ -220,7 +313,7 @@ async def control_loop():
 
 
 # ============================================================
-# 8. CONEXIÓN MQTT
+# 11. CONEXIÓN MQTT
 # ============================================================
 async def conectar_mqtt():
     wifi_pm(network.WLAN.PM_NONE)
@@ -244,7 +337,7 @@ async def conectar_mqtt():
 
 
 # ============================================================
-# 9. MQTT LOOP
+# 12. MQTT LOOP
 # ============================================================
 async def mqtt_loop():
     global client
@@ -259,7 +352,6 @@ async def mqtt_loop():
     last_publish = time.ticks_ms()
 
     while True:
-        # ---------- WiFi ----------
         if not _wlan.isconnected():
             if wifi_down_since is None:
                 wifi_down_since = time.ticks_ms()
@@ -274,7 +366,6 @@ async def mqtt_loop():
                 primer_intento = True
                 wifi_estaba_ok = False
 
-            # Reintento cada 5 s con limpieza de driver
             if time.ticks_diff(time.ticks_ms(), wifi_down_since) >= 5000:
                 print("[MQTT] Reconectando WiFi...")
                 wifi_reconectar()
@@ -287,13 +378,11 @@ async def mqtt_loop():
                 print("[MQTT] WiFi reconectado")
             wifi_down_since = None
 
-        # ---------- Esperar ruteo post-WiFi ----------
         if not wifi_estaba_ok:
             print("[MQTT] WiFi OK, esperando 2s...")
             await asyncio.sleep(2)
             wifi_estaba_ok = True
 
-        # ---------- Sin cliente MQTT ----------
         if client is None:
             if not primer_intento:
                 print("[MQTT] Reintento en {}s...".format(backoff))
@@ -309,7 +398,6 @@ async def mqtt_loop():
                 backoff = min(backoff * 2, max_backoff)
                 continue
 
-        # ---------- Operación normal ----------
         try:
             client.check_msg()
             ahora = time.ticks_ms()
@@ -323,6 +411,7 @@ async def mqtt_loop():
                     estado["pwm"]     = pwm_pct
                     estado["rpm"]     = int(pwm_pct / 100.0 * 3500)
                     estado["modo"]    = modo
+                    estado["origen"]  = origen   # NUEVO
 
                     payload = json.dumps(estado)
                     client.publish(TOPIC_PUB, payload.encode())
@@ -330,7 +419,10 @@ async def mqtt_loop():
                     last_publish = ahora
             else:
                 if time.ticks_diff(ahora, last_publish) >= HEARTBEAT_LP_S * 1000:
-                    payload = json.dumps({"modo": "LOW_POWER"})
+                    payload = json.dumps({
+                        "modo": "LOW_POWER",
+                        "origen": origen       # NUEVO
+                    })
                     client.publish(TOPIC_PUB, payload.encode())
                     print("[MQTT TX]", payload)
                     last_publish = ahora
@@ -349,10 +441,9 @@ async def mqtt_loop():
 
 
 # ============================================================
-# 10. MAIN
+# 13. MAIN
 # ============================================================
 async def main():
-    # Frecuencia fija ANTES de tocar WiFi/MQTT
     try:
         machine.freq(CPU_FREQ_HZ)
         print("[CPU] {} MHz".format(CPU_FREQ_HZ // 1_000_000))
@@ -366,7 +457,8 @@ async def main():
     if _wlan.isconnected():
         wifi_pm(network.WLAN.PM_POWERSAVE)
 
-    print("[INIT] Arrancando en LOW_POWER")
+    print("[INIT] LOW_POWER | Origen inicial:", origen)
+    print("[PWM] Rango: {} - {}".format(PWM_MIN, PWM_MAX))
 
     asyncio.create_task(control_loop())
     asyncio.create_task(mqtt_loop())
