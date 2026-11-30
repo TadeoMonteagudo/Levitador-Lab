@@ -10,8 +10,6 @@ WIFI_PASS = "Dream12.,"
 
 def conectar_wifi(timeout_s=25):
     sta = network.WLAN(network.STA_IF)
-
-    # --- Limpieza de estado previo (clave en soft reboot) ---
     try:
         sta.active(False)
     except Exception:
@@ -22,11 +20,9 @@ def conectar_wifi(timeout_s=25):
         pass
     time.sleep(0.5)
 
-    # --- Activar interfaz limpia ---
     sta.active(True)
     time.sleep(0.3)
 
-    # Sin power save mientras conectamos (evita timeouts de DNS/assoc)
     try:
         sta.config(pm=network.WLAN.PM_NONE)
     except Exception:
@@ -36,7 +32,6 @@ def conectar_wifi(timeout_s=25):
         print("[WIFI] Ya conectado. IP:", sta.ifconfig()[0])
         return sta
 
-    # --- Intentos con reintento real ---
     intentos = 3
     for i in range(intentos):
         print("[WIFI] Intento {}/{} -> {}".format(i + 1, intentos, WIFI_SSID))
@@ -44,7 +39,6 @@ def conectar_wifi(timeout_s=25):
             sta.connect(WIFI_SSID, WIFI_PASS)
         except OSError as e:
             print("[WIFI] connect() falló:", e)
-            # Reset rápido y reintentar
             try:
                 sta.active(False)
                 time.sleep(0.5)
@@ -54,7 +48,6 @@ def conectar_wifi(timeout_s=25):
                 pass
             continue
 
-        # Esperar conexión
         t = 0
         while not sta.isconnected() and t < timeout_s * 2:
             time.sleep(0.5)
@@ -77,7 +70,6 @@ def conectar_wifi(timeout_s=25):
 
 _wlan = conectar_wifi()
 
-# Solo activar modem sleep si realmente hay conexión
 try:
     if _wlan.isconnected():
         _wlan.config(pm=network.WLAN.PM_POWERSAVE)

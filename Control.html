@@ -7,59 +7,51 @@
 
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
-    
-    <!-- Chart.js for real-time plotting -->
+
+    <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    
-    <!-- Paho MQTT WebSocket Library -->
+
+    <!-- Paho MQTT WebSocket -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/paho-mqtt/1.0.1/mqttws31.min.js"></script>
 
-    <!-- FontAwesome for Icons -->
+    <!-- FontAwesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
     <style>
-        ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #0f172a;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #334155;
-            border-radius: 3px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #475569;
-        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
 
-        /* ESTILOS PERSONALIZADOS PARA LOS CÍRCULOS (THUMBS) DE LOS SLIDERS */
-        input[type=range].slider-sp::-webkit-slider-thumb {
-            background-color: #84cc16; /* Verde pistacho */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: #1e293b;
+            border-radius: 9999px;
+            outline: none;
         }
-        input[type=range].slider-sp::-moz-range-thumb {
-            background-color: #84cc16;
+        #slider-sp::-webkit-slider-thumb,
+        #slider-sp::-moz-range-thumb {
+            -webkit-appearance: none; appearance: none;
+            width: 16px; height: 16px; border-radius: 50%;
+            background: #84cc16; cursor: pointer;
         }
-
-        input[type=range].slider-kp::-webkit-slider-thumb {
-            background-color: #38bdf8; /* Celeste cielo */
+        #slider-kp::-webkit-slider-thumb,
+        #slider-kp::-moz-range-thumb {
+            -webkit-appearance: none; appearance: none;
+            width: 16px; height: 16px; border-radius: 50%;
+            background: #38bdf8; cursor: pointer;
         }
-        input[type=range].slider-kp::-moz-range-thumb {
-            background-color: #38bdf8;
+        #slider-ki::-webkit-slider-thumb,
+        #slider-ki::-moz-range-thumb {
+            -webkit-appearance: none; appearance: none;
+            width: 16px; height: 16px; border-radius: 50%;
+            background: #c084fc; cursor: pointer;
         }
-
-        input[type=range].slider-ki::-webkit-slider-thumb {
-            background-color: #c084fc; /* Lila */
-        }
-        input[type=range].slider-ki::-moz-range-thumb {
-            background-color: #c084fc;
-        }
-
-        input[type=range].slider-kd::-webkit-slider-thumb {
-            background-color: #fde047; /* Amarillo manteca */
-        }
-        input[type=range].slider-kd::-moz-range-thumb {
-            background-color: #fde047;
+        #slider-kd::-webkit-slider-thumb,
+        #slider-kd::-moz-range-thumb {
+            -webkit-appearance: none; appearance: none;
+            width: 16px; height: 16px; border-radius: 50%;
+            background: #fde047; cursor: pointer;
         }
     </style>
 </head>
@@ -81,21 +73,23 @@
                 </div>
             </div>
 
-            <!-- STATUS INDICATORS -->
-            <div class="flex items-center gap-3 text-xs">
-                <!-- MQTT Connection Badge -->
+            <div class="flex items-center gap-3 text-xs flex-wrap">
                 <div id="mqtt-status-badge" class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-rose-500/10 text-rose-400 border border-rose-500/20 font-medium">
                     <span id="mqtt-led" class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
                     <span id="mqtt-status-text">Desconectado</span>
                 </div>
 
-                <!-- Mode Indicator Badge -->
                 <div id="power-status-badge" class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700 font-medium">
                     <i class="fa-solid fa-bolt text-amber-400"></i>
                     <span id="power-status-text">Bajo Consumo</span>
                 </div>
 
-                <!-- User Role Badge -->
+                <!-- NUEVO: Origen (REMOTO / MANUAL) -->
+                <div id="origen-badge" class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-sky-500/10 text-sky-400 border border-sky-500/20 font-medium">
+                    <i class="fa-solid fa-sliders"></i>
+                    <span id="origen-text">Origen: REMOTO</span>
+                </div>
+
                 <div id="role-badge" class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20 font-medium">
                     <i class="fa-solid fa-eye"></i>
                     <span id="role-text">Modo: Espectador</span>
@@ -107,9 +101,9 @@
     <!-- MAIN CONTAINER -->
     <main class="max-w-7xl mx-auto w-full p-4 md:p-6 grid grid-cols-1 lg:grid-cols-3 gap-6 flex-grow">
 
-        <!-- LEFT COLUMN: CONTROLS & TURN MANAGEMENT -->
+        <!-- LEFT COLUMN -->
         <section class="space-y-6 flex flex-col">
-            
+
             <!-- EXPERIMENT STATE TOGGLE -->
             <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-lg space-y-3">
                 <div class="flex justify-between items-center border-b border-slate-800 pb-3">
@@ -120,7 +114,7 @@
                         Inactivo
                     </span>
                 </div>
-                
+
                 <button id="btn-toggle-experiment" onclick="toggleExperimento()" disabled class="w-full py-3 px-4 bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold text-sm rounded-lg transition duration-200 shadow-lg flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed">
                     <i class="fa-solid fa-play"></i> Iniciar Experimento
                 </button>
@@ -129,7 +123,7 @@
                 </p>
             </div>
 
-            <!-- PANEL DE TURNOS Y ROL -->
+            <!-- PANEL DE TURNOS -->
             <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-lg space-y-4">
                 <div class="flex justify-between items-center border-b border-slate-800 pb-3">
                     <h2 class="text-base font-semibold text-slate-200 flex items-center gap-2">
@@ -166,8 +160,26 @@
                     </span>
                 </div>
 
-                <!-- SETPOINT SECTION -->
-                <div class="space-y-2 bg-slate-950/40 p-3 rounded-lg border border-slate-800">
+                <!-- NUEVO: Toggle REMOTO / MANUAL -->
+                <div id="origen-toggle-panel" class="space-y-2 bg-slate-950/40 p-3 rounded-lg border border-slate-800">
+                    <div class="flex justify-between items-center text-xs">
+                        <label class="font-medium text-slate-300">Origen de Parámetros</label>
+                        <span id="origen-toggle-tag" class="text-xs font-mono px-2 py-0.5 rounded bg-slate-900 text-sky-400 border border-sky-500/30">
+                            REMOTO
+                        </span>
+                    </div>
+                    <button id="btn-toggle-origen" onclick="toggleOrigen()" disabled
+                        class="w-full py-2 px-3 bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs rounded transition shadow disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-toggle-on"></i>
+                        Cambiar a <span id="btn-toggle-origen-label">MANUAL</span>
+                    </button>
+                    <p class="text-[11px] text-slate-500 leading-snug">
+                        En MANUAL, los parámetros los toman 4 potenciómetros físicos. Los sliders de abajo quedan bloqueados.
+                    </p>
+                </div>
+
+                <!-- SETPOINT -->
+                <div id="sp-panel" class="space-y-2 bg-slate-950/40 p-3 rounded-lg border border-slate-800">
                     <div class="flex justify-between items-center text-xs">
                         <label for="slider-sp" class="font-medium text-slate-300">Altura Consigna (SP)</label>
                         <div class="flex items-center gap-1">
@@ -178,7 +190,7 @@
                         </div>
                     </div>
                     <input type="range" id="slider-sp" min="5" max="45" step="0.5" value="20" disabled
-                        class="w-full h-2 bg-slate-900 rounded-lg appearance-none border border-slate-800 disabled:opacity-50 slider-sp"
+                        class="w-full h-2 rounded-lg appearance-none border border-slate-800 disabled:opacity-50"
                         oninput="sincronizarSliderInput('sp')">
                     <button id="btn-enviar-sp" onclick="enviarSetpointManual()" disabled
                         class="w-full mt-1 py-1.5 px-3 bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold text-xs rounded transition shadow disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">
@@ -186,8 +198,8 @@
                     </button>
                 </div>
 
-                <!-- KP SECTION -->
-                <div class="space-y-1.5">
+                <!-- KP -->
+                <div id="kp-panel" class="space-y-1.5">
                     <div class="flex justify-between items-center text-xs">
                         <label for="slider-kp" class="font-medium text-slate-300">Kp (Proporcional)</label>
                         <input type="number" id="input-kp" value="2.0" min="0" max="10" step="0.1" disabled
@@ -195,12 +207,12 @@
                             oninput="sincronizarInputSlider('kp')">
                     </div>
                     <input type="range" id="slider-kp" min="0" max="10" step="0.1" value="2.0" disabled
-                        class="w-full h-2 bg-slate-950 rounded-lg appearance-none border border-slate-800 disabled:opacity-50 slider-kp"
+                        class="w-full h-2 rounded-lg appearance-none border border-slate-800 disabled:opacity-50"
                         oninput="sincronizarSliderInput('kp')">
                 </div>
 
-                <!-- KI SECTION -->
-                <div class="space-y-1.5">
+                <!-- KI -->
+                <div id="ki-panel" class="space-y-1.5">
                     <div class="flex justify-between items-center text-xs">
                         <label for="slider-ki" class="font-medium text-slate-300">Ki (Integral)</label>
                         <input type="number" id="input-ki" value="0.5" min="0" max="5" step="0.05" disabled
@@ -208,12 +220,12 @@
                             oninput="sincronizarInputSlider('ki')">
                     </div>
                     <input type="range" id="slider-ki" min="0" max="5" step="0.05" value="0.5" disabled
-                        class="w-full h-2 bg-slate-950 rounded-lg appearance-none border border-slate-800 disabled:opacity-50 slider-ki"
+                        class="w-full h-2 rounded-lg appearance-none border border-slate-800 disabled:opacity-50"
                         oninput="sincronizarSliderInput('ki')">
                 </div>
 
-                <!-- KD SECTION -->
-                <div class="space-y-1.5">
+                <!-- KD -->
+                <div id="kd-panel" class="space-y-1.5">
                     <div class="flex justify-between items-center text-xs">
                         <label for="slider-kd" class="font-medium text-slate-300">Kd (Derivativo)</label>
                         <input type="number" id="input-kd" value="0.1" min="0" max="2" step="0.01" disabled
@@ -221,17 +233,15 @@
                             oninput="sincronizarInputSlider('kd')">
                     </div>
                     <input type="range" id="slider-kd" min="0" max="2" step="0.01" value="0.1" disabled
-                        class="w-full h-2 bg-slate-950 rounded-lg appearance-none border border-slate-800 disabled:opacity-50 slider-kd"
+                        class="w-full h-2 rounded-lg appearance-none border border-slate-800 disabled:opacity-50"
                         oninput="sincronizarSliderInput('kd')">
                 </div>
 
-                <!-- BOTÓN ENVIAR VALORES K (PID) -->
                 <button id="btn-enviar-pid" onclick="enviarPIDManual()" disabled
                     class="w-full py-2 px-3 bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs rounded-lg transition shadow disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer flex items-center justify-center gap-2">
                     <i class="fa-solid fa-paper-plane"></i> Enviar Parámetros PID (Kp, Ki, Kd)
                 </button>
 
-                <!-- PRESETS QUICK BUTTONS -->
                 <div class="pt-2 border-t border-slate-800/80">
                     <label class="block text-xs font-medium text-slate-400 mb-2">Modos Preconfigurados (Sintonía):</label>
                     <div class="grid grid-cols-2 gap-2">
@@ -246,7 +256,7 @@
             </div>
         </section>
 
-        <!-- RIGHT COLUMN: TELEMETRY & MULTI-CHART DISPLAY -->
+        <!-- RIGHT COLUMN -->
         <section class="lg:col-span-2 space-y-6 flex flex-col justify-between">
 
             <!-- METRIC CARDS -->
@@ -255,50 +265,59 @@
                     <span class="text-[10px] uppercase font-bold text-slate-400">Altura (PV)</span>
                     <span id="metric-pv" class="text-xl font-bold font-mono text-emerald-400">0.0 <span class="text-xs font-sans text-slate-400">cm</span></span>
                 </div>
-
                 <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 shadow-md flex flex-col justify-between">
                     <span class="text-[10px] uppercase font-bold text-slate-400">Potencia</span>
                     <span id="metric-pwm" class="text-xl font-bold font-mono text-blue-400">0.0 <span class="text-xs font-sans text-slate-400">%</span></span>
                 </div>
-
                 <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 shadow-md flex flex-col justify-between">
                     <span class="text-[10px] uppercase font-bold text-slate-400">Motor RPM</span>
                     <span id="metric-rpm" class="text-xl font-bold font-mono text-cyan-400">0 <span class="text-xs font-sans text-slate-400">RPM</span></span>
                 </div>
-
                 <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 shadow-md flex flex-col justify-between">
                     <span class="text-[10px] uppercase font-bold text-slate-400">Velocidad</span>
                     <span id="metric-vel" class="text-xl font-bold font-mono text-amber-400">0.0 <span class="text-xs font-sans text-slate-400">cm/s</span></span>
                 </div>
-
                 <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 shadow-md flex flex-col justify-between">
                     <span class="text-[10px] uppercase font-bold text-slate-400">Aceleración</span>
                     <span id="metric-acc" class="text-xl font-bold font-mono text-rose-400">0.0 <span class="text-xs font-sans text-slate-400">cm/s²</span></span>
                 </div>
             </div>
 
-            <!-- DYNAMIC CHARTS -->
+            <!-- CHARTS -->
             <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-lg flex-grow flex flex-col justify-between space-y-4 min-h-[420px]">
                 <div class="flex flex-wrap justify-between items-center border-b border-slate-800 pb-3 gap-2">
                     <h2 class="text-base font-semibold text-slate-200 flex items-center gap-2">
                         <i class="fa-solid fa-chart-line text-emerald-400"></i> Telemetría en Tiempo Real
                     </h2>
-                    
                     <div class="flex items-center gap-2">
                         <button onclick="exportarCSV()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium rounded-lg border border-slate-700 transition flex items-center gap-2 shadow-sm cursor-pointer">
-                            <i class="fa-solid fa-download text-emerald-400"></i> Exportar Datos (.csv)
+                            <i class="fa-solid fa-file-csv text-emerald-400"></i> CSV
+                        </button>
+                        <button onclick="descargarPDFGrafana()" class="px-3 py-1.5 bg-rose-600/20 hover:bg-rose-600/30 text-rose-400 text-xs font-medium rounded-lg border border-rose-500/30 transition flex items-center gap-2 shadow-sm cursor-pointer">
+                            <i class="fa-solid fa-file-pdf"></i> Reporte PDF
                         </button>
                     </div>
                 </div>
 
-                <!-- CHART 1: POSICIÓN Y SETPOINT -->
                 <div class="relative w-full h-44 flex-grow">
                     <canvas id="positionChart"></canvas>
                 </div>
 
-                <!-- CHART 2: RPM Y VELOCIDAD -->
                 <div class="relative w-full h-44 flex-grow border-t border-slate-800/80 pt-2">
                     <canvas id="dynamicsChart"></canvas>
+                </div>
+            </div>
+
+            <!-- GRAFANA -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-lg space-y-3 mt-4">
+                <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+                    <h3 class="text-sm font-semibold text-slate-200 flex items-center gap-2">
+                        <i class="fa-solid fa-chart-pie text-emerald-400"></i> Historial y Análisis (Grafana)
+                    </h3>
+                    <span class="text-[10px] bg-amber-500/10 text-amber-400 px-2 py-0.5 rounded border border-amber-500/20">Histórico InfluxDB</span>
+                </div>
+                <div class="w-full h-[500px] rounded-lg overflow-hidden border border-slate-700 bg-slate-950">
+                    <iframe src="" id="grafana-iframe" width="100%" height="100%" frameborder="0"></iframe>
                 </div>
             </div>
 
@@ -317,11 +336,12 @@
                                 <th class="p-2">PWM (%)</th>
                                 <th class="p-2">RPM</th>
                                 <th class="p-2">Kp/Ki/Kd</th>
+                                <th class="p-2">Origen</th>
                             </tr>
                         </thead>
                         <tbody id="summary-table-body" class="divide-y divide-slate-800/60 font-mono">
                             <tr>
-                                <td colspan="6" class="p-3 text-center text-slate-600">Inicie un experimento para registrar lecturas en la tabla...</td>
+                                <td colspan="7" class="p-3 text-center text-slate-600">Inicie un experimento para registrar lecturas en la tabla...</td>
                             </tr>
                         </tbody>
                     </table>
@@ -331,7 +351,7 @@
 
     </main>
 
-    <!-- MODAL DE INACTIVIDAD -->
+    <!-- MODAL INACTIVIDAD -->
     <div id="modal-inactividad" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
         <div class="bg-slate-900 border border-amber-500/30 rounded-2xl p-6 max-w-md w-full shadow-2xl space-y-4">
             <div class="flex items-center gap-3 text-amber-400">
@@ -354,8 +374,17 @@
         <p>Proyecto Integrador Técnicas Digitales IV — UNLaM 2026. Conexión vía MQTT / HiveMQ WebSockets Broker.</p>
     </footer>
 
-    <!-- JAVASCRIPT APP LOGIC -->
     <script>
+        // =====================================================================
+        // GRAFANA
+        // =====================================================================
+        const GRAFANA_BASE_URL = "http://localhost:3000";
+        const GRAFANA_DASHBOARD_UID = "adt24nm";
+        const GRAFANA_DASHBOARD_SLUG = "levitador";
+
+        // =====================================================================
+        // MQTT
+        // =====================================================================
         const BROKER = "broker.hivemq.com";
         const PORT = 8884;
         const TOPIC_SUB_TELEMETRY = "esp32/datos";
@@ -365,15 +394,18 @@
         let client = null;
         const myClientId = 'client_' + Math.random().toString(16).substr(2, 8);
 
-        // ESTADOS DE CONTROL Y TIMERS
+        // ESTADO
         let esControlador = false;
         let experimentoActivo = false;
         let timerTurnoMax = null;
         let tiempoRestanteTurno = 30 * 60;
-        let tiempoInactividad = 15 * 60; // 15 minutos de inactividad
+        let tiempoInactividad = 15 * 60;
         let debounceTimer = null;
 
-        // HISTORIAL DE DATOS
+        // NUEVO: origen actual (lo reporta el ESP32 en telemetría)
+        let origenActual = "REMOTO";
+
+        // HISTORIAL
         let dataHistory = [];
         let prevPv = null;
         let prevVel = 0;
@@ -382,13 +414,29 @@
         let posChart = null;
         let dynChart = null;
 
-        // INICIALIZACIÓN DE GRÁFICOS Y CONEXIÓN
         window.addEventListener('DOMContentLoaded', () => {
             initCharts();
             conectarMQTT();
             iniciarWatcherInactividad();
+            cargarGrafanaIframe();
         });
 
+        // =====================================================================
+        // GRAFANA
+        // =====================================================================
+        function cargarGrafanaIframe() {
+            const iframe = document.getElementById('grafana-iframe');
+            iframe.src = `${GRAFANA_BASE_URL}/d/${GRAFANA_DASHBOARD_UID}/${GRAFANA_DASHBOARD_SLUG}?orgId=1&theme=dark&kiosk&refresh=5s`;
+        }
+
+        function descargarPDFGrafana() {
+            const url = `${GRAFANA_BASE_URL}/render/d/${GRAFANA_DASHBOARD_UID}/${GRAFANA_DASHBOARD_SLUG}?orgId=1&from=now-15m&to=now&width=1000&height=1000&kiosk`;
+            window.open(url, '_blank');
+        }
+
+        // =====================================================================
+        // CHARTS
+        // =====================================================================
         function initCharts() {
             const ctxPos = document.getElementById('positionChart').getContext('2d');
             posChart = new Chart(ctxPos, {
@@ -401,9 +449,7 @@
                     ]
                 },
                 options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    animation: false,
+                    responsive: true, maintainAspectRatio: false, animation: false,
                     scales: {
                         x: { grid: { color: '#1e293b' }, ticks: { color: '#64748b', maxTicksLimit: 6 } },
                         y: { min: 0, max: 50, grid: { color: '#1e293b' }, ticks: { color: '#64748b' } }
@@ -423,9 +469,7 @@
                     ]
                 },
                 options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    animation: false,
+                    responsive: true, maintainAspectRatio: false, animation: false,
                     scales: {
                         x: { grid: { color: '#1e293b' }, ticks: { color: '#64748b', maxTicksLimit: 6 } },
                         yRPM: { type: 'linear', position: 'left', min: 0, max: 4000, grid: { color: '#1e293b' }, ticks: { color: '#22d3ee' } },
@@ -436,6 +480,9 @@
             });
         }
 
+        // =====================================================================
+        // MQTT CONEXIÓN
+        // =====================================================================
         function conectarMQTT() {
             const clientId = "web_client_" + Math.random().toString(16).substr(2, 8);
             client = new Paho.MQTT.Client(BROKER, PORT, clientId);
@@ -486,7 +533,6 @@
             const badge = document.getElementById('mqtt-status-badge');
             const led = document.getElementById('mqtt-led');
             const text = document.getElementById('mqtt-status-text');
-
             if (!badge || !led || !text) return;
 
             if (conectado) {
@@ -500,7 +546,79 @@
             }
         }
 
-        // SINCRONIZACIÓN Y DEBOUNCE (300ms)
+        // =====================================================================
+        // ORIGEN: REMOTO / MANUAL
+        // =====================================================================
+        function actualizarOrigenUI(origen) {
+            origenActual = origen;
+            const badge = document.getElementById('origen-badge');
+            const badgeText = document.getElementById('origen-text');
+            const tag = document.getElementById('origen-toggle-tag');
+            const btnLabel = document.getElementById('btn-toggle-origen-label');
+
+            badgeText.innerText = 'Origen: ' + origen;
+            tag.innerText = origen;
+
+            if (origen === "MANUAL") {
+                badge.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full bg-violet-500/10 text-violet-400 border border-violet-500/20 font-medium';
+                tag.className = 'text-xs font-mono px-2 py-0.5 rounded bg-violet-500/20 text-violet-300 border border-violet-500/30';
+                btnLabel.innerText = 'REMOTO';
+            } else {
+                badge.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full bg-sky-500/10 text-sky-400 border border-sky-500/20 font-medium';
+                tag.className = 'text-xs font-mono px-2 py-0.5 rounded bg-slate-900 text-sky-400 border border-sky-500/30';
+                btnLabel.innerText = 'MANUAL';
+            }
+
+            // Bloquear / desbloquear los sliders según origen (solo si el usuario es controlador)
+            aplicarBloqueoPorOrigen();
+        }
+
+        function toggleOrigen() {
+            if (!esControlador) return;
+            const nuevo = (origenActual === "REMOTO") ? "MANUAL" : "REMOTO";
+
+            // Avisamos al ESP32. El estado real se confirma al recibir la próxima telemetría.
+            publicarMQTT({ origen: nuevo });
+            console.log("[ORIGEN] Enviado:", nuevo);
+
+            // Feedback inmediato (optimista) hasta que llegue el state real
+            actualizarOrigenUI(nuevo);
+        }
+
+        function aplicarBloqueoPorOrigen() {
+            const enManual = (origenActual === "MANUAL");
+
+            ['sp', 'kp', 'ki', 'kd'].forEach(p => {
+                const slider = document.getElementById(`slider-${p}`);
+                const input  = document.getElementById(`input-${p}`);
+
+                if (enManual) {
+                    slider.disabled = true;
+                    input.disabled = true;
+                    slider.className = "w-full h-2 rounded-lg appearance-none opacity-50 cursor-not-allowed border border-slate-800";
+                    input.className  = "w-16 bg-slate-950 border border-slate-800 rounded px-1.5 py-0.5 font-mono text-right text-xs opacity-50 cursor-not-allowed";
+                } else {
+                    // Solo desbloquear si el usuario tiene el turno
+                    const libre = !esControlador;
+                    slider.disabled = libre;
+                    input.disabled = libre;
+                    if (!libre) {
+                        slider.className = "w-full h-2 rounded-lg appearance-none cursor-pointer border border-slate-800";
+                        input.className  = "w-16 bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 font-mono text-right text-xs cursor-text";
+                    }
+                }
+            });
+
+            const bloquear = enManual || !esControlador;
+            document.getElementById('btn-preset-suave').disabled    = bloquear;
+            document.getElementById('btn-preset-agresivo').disabled = bloquear;
+            document.getElementById('btn-enviar-sp').disabled       = bloquear;
+            document.getElementById('btn-enviar-pid').disabled      = bloquear;
+        }
+
+        // =====================================================================
+        // SINCRONIZACIÓN SLIDERS / INPUTS
+        // =====================================================================
         function sincronizarSliderInput(param) {
             const sliderVal = document.getElementById(`slider-${param}`).value;
             document.getElementById(`input-${param}`).value = sliderVal;
@@ -514,21 +632,19 @@
         }
 
         function programarEnvioAutomatico() {
-            if (!esControlador) return;
+            if (!esControlador || origenActual === "MANUAL") return;
             clearTimeout(debounceTimer);
-            debounceTimer = setTimeout(() => {
-                enviarPayloadCompleto();
-            }, 300);
+            debounceTimer = setTimeout(() => { enviarPayloadCompleto(); }, 300);
         }
 
         function enviarSetpointManual() {
-            if (!esControlador) return;
+            if (!esControlador || origenActual === "MANUAL") return;
             clearTimeout(debounceTimer);
             enviarPayloadCompleto();
         }
 
         function enviarPIDManual() {
-            if (!esControlador) return;
+            if (!esControlador || origenActual === "MANUAL") return;
             clearTimeout(debounceTimer);
             enviarPayloadCompleto();
         }
@@ -538,7 +654,6 @@
             const kp = parseFloat(document.getElementById('input-kp').value);
             const ki = parseFloat(document.getElementById('input-ki').value);
             const kd = parseFloat(document.getElementById('input-kd').value);
-
             publicarMQTT({ sp, kp, ki, kd, ...extraPayload });
         }
 
@@ -553,6 +668,9 @@
             renovarActividad();
         }
 
+        // =====================================================================
+        // EXPERIMENTO
+        // =====================================================================
         function toggleExperimento() {
             if (!esControlador) return;
 
@@ -569,7 +687,6 @@
                 tag.className = 'text-xs font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
                 pBadge.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-medium';
                 pText.innerText = 'Modo Normal Activo';
-
                 enviarPayloadCompleto({ modo: 'RUN' });
             } else {
                 btn.className = 'w-full py-3 px-4 bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold text-sm rounded-lg transition duration-200 shadow-lg flex items-center justify-center gap-2 cursor-pointer';
@@ -578,24 +695,39 @@
                 tag.className = 'text-xs font-mono px-2 py-0.5 rounded bg-slate-950 text-slate-400 border border-slate-800';
                 pBadge.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700 font-medium';
                 pText.innerText = 'Bajo Consumo';
-
                 enviarPayloadCompleto({ modo: 'LOW_POWER' });
             }
         }
 
+        // =====================================================================
+        // TELEMETRÍA
+        // =====================================================================
         function procesarTelemetria(jsonStr) {
             try {
                 const data = JSON.parse(jsonStr);
                 const now = new Date();
                 const timeLabel = now.toTimeString().split(' ')[0];
 
-                const pv = data.pv !== undefined ? parseFloat(data.pv) : 0;
-                const sp = data.sp !== undefined ? parseFloat(data.sp) : 0;
+                const pv  = data.pv  !== undefined ? parseFloat(data.pv)  : 0;
+                const sp  = data.sp  !== undefined ? parseFloat(data.sp)  : 0;
                 const pwm = data.pwm !== undefined ? parseFloat(data.pwm) : 0;
                 const rpm = data.rpm !== undefined ? parseFloat(data.rpm) : Math.round((pwm / 100.0) * 3500);
 
-                let vel = 0;
-                let acc = 0;
+                // NUEVO: origen reportado por ESP32
+                const origen = data.origen || "REMOTO";
+                if (origen !== origenActual) {
+                    actualizarOrigenUI(origen);
+                }
+
+                // En MANUAL, reflejar en los sliders el valor real que lee el ESP32 de los pots
+                if (origen === "MANUAL") {
+                    if (data.kp !== undefined) { document.getElementById('slider-kp').value = data.kp; document.getElementById('input-kp').value = (Math.round(data.kp * 10) / 10).toFixed(1); }
+                    if (data.ki !== undefined) { document.getElementById('slider-ki').value = data.ki; document.getElementById('input-ki').value = (Math.round(data.ki * 100) / 100).toFixed(2); }
+                    if (data.kd !== undefined) { document.getElementById('slider-kd').value = data.kd; document.getElementById('input-kd').value = (Math.round(data.kd * 100) / 100).toFixed(2); }
+                    if (data.sp !== undefined) { document.getElementById('slider-sp').value = data.sp; document.getElementById('input-sp').value = (Math.round(data.sp * 10) / 10).toFixed(1); }
+                }
+
+                let vel = 0, acc = 0;
                 if (prevTimestamp !== null) {
                     const dt = (now - prevTimestamp) / 1000.0;
                     if (dt > 0) {
@@ -603,12 +735,11 @@
                         acc = (vel - prevVel) / dt;
                     }
                 }
-
                 prevPv = pv;
                 prevVel = vel;
                 prevTimestamp = now;
 
-                document.getElementById('metric-pv').innerHTML = `${pv.toFixed(1)} <span class="text-xs font-sans text-slate-400">cm</span>`;
+                document.getElementById('metric-pv').innerHTML  = `${pv.toFixed(1)} <span class="text-xs font-sans text-slate-400">cm</span>`;
                 document.getElementById('metric-pwm').innerHTML = `${pwm.toFixed(0)} <span class="text-xs font-sans text-slate-400">%</span>`;
                 document.getElementById('metric-rpm').innerHTML = `${rpm} <span class="text-xs font-sans text-slate-400">RPM</span>`;
                 document.getElementById('metric-vel').innerHTML = `${vel.toFixed(1)} <span class="text-xs font-sans text-slate-400">cm/s</span>`;
@@ -626,7 +757,8 @@
                         acc: acc.toFixed(2),
                         kp: document.getElementById('input-kp').value,
                         ki: document.getElementById('input-ki').value,
-                        kd: document.getElementById('input-kd').value
+                        kd: document.getElementById('input-kd').value,
+                        origen: origen
                     };
                     dataHistory.push(record);
                     if (dataHistory.length > 3600) dataHistory.shift();
@@ -638,12 +770,10 @@
                         posChart.data.labels.shift();
                         posChart.data.datasets[0].data.shift();
                         posChart.data.datasets[1].data.shift();
-
                         dynChart.data.labels.shift();
                         dynChart.data.datasets[0].data.shift();
                         dynChart.data.datasets[1].data.shift();
                     }
-
                     posChart.data.labels.push(timeLabel);
                     posChart.data.datasets[0].data.push(sp);
                     posChart.data.datasets[1].data.push(pv);
@@ -654,23 +784,25 @@
                     dynChart.data.datasets[1].data.push(vel);
                     dynChart.update('none');
                 }
-
             } catch (e) {
                 console.warn('Formato de datos no válido:', e);
             }
         }
 
         function aplicarPreset(kp, ki, kd) {
-            if (!esControlador) return;
+            if (!esControlador || origenActual === "MANUAL") return;
             document.getElementById('slider-kp').value = kp;
-            document.getElementById('input-kp').value = kp;
+            document.getElementById('input-kp').value  = kp;
             document.getElementById('slider-ki').value = ki;
-            document.getElementById('input-ki').value = ki;
+            document.getElementById('input-ki').value  = ki;
             document.getElementById('slider-kd').value = kd;
-            document.getElementById('input-kd').value = kd;
+            document.getElementById('input-kd').value  = kd;
             enviarPayloadCompleto();
         }
 
+        // =====================================================================
+        // TURNOS
+        // =====================================================================
         function solicitarControl() {
             if (client && client.isConnected()) {
                 const mensajeTurno = new Paho.MQTT.Message(JSON.stringify({ accion: 'TOMAR', clientId: myClientId }));
@@ -687,25 +819,25 @@
 
             document.getElementById('btn-request-control').disabled = true;
             document.getElementById('btn-request-control').className = 'w-full py-2.5 px-4 bg-slate-800 text-slate-500 font-bold text-sm rounded-lg border border-slate-700 opacity-50 cursor-not-allowed flex items-center justify-center gap-2';
-            
+
             document.getElementById('btn-release-control').disabled = false;
             document.getElementById('btn-release-control').className = 'w-full py-2.5 px-4 bg-rose-600 hover:bg-rose-500 text-slate-950 font-bold text-sm rounded-lg transition duration-200 shadow-lg flex items-center justify-center gap-2 cursor-pointer';
 
             document.getElementById('btn-toggle-experiment').disabled = false;
-            document.getElementById('btn-enviar-sp').disabled = false;
-            document.getElementById('btn-enviar-pid').disabled = false;
+            document.getElementById('btn-toggle-origen').disabled = false;
 
             document.getElementById('control-lock-icon').innerHTML = '<i class="fa-solid fa-lock-open"></i> Desbloqueado';
             document.getElementById('control-lock-icon').className = 'text-xs text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20';
 
+            // Aplicar estado de bloqueo según el origen actual
+            aplicarBloqueoPorOrigen();
+
             iniciarTimerTurno();
-            tiempoInactividad = 15 * 60; // Reinicia a 15 min al tomar control
+            tiempoInactividad = 15 * 60;
         }
 
         function cederTurno() {
-            if (experimentoActivo) {
-                toggleExperimento();
-            }
+            if (experimentoActivo) toggleExperimento();
 
             if (client && client.isConnected()) {
                 const mensajeTurno = new Paho.MQTT.Message(JSON.stringify({ accion: 'LIBERAR', clientId: myClientId }));
@@ -722,11 +854,12 @@
 
             document.getElementById('btn-request-control').disabled = false;
             document.getElementById('btn-request-control').className = 'w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold text-sm rounded-lg transition duration-200 shadow-lg flex items-center justify-center gap-2 cursor-pointer';
-            
+
             document.getElementById('btn-release-control').disabled = true;
             document.getElementById('btn-release-control').className = 'w-full py-2.5 px-4 bg-slate-800 hover:bg-slate-700 text-slate-400 font-bold text-sm rounded-lg transition duration-200 border border-slate-700 opacity-50 cursor-not-allowed flex items-center justify-center gap-2';
 
             document.getElementById('btn-toggle-experiment').disabled = true;
+            document.getElementById('btn-toggle-origen').disabled = true;
             document.getElementById('btn-enviar-sp').disabled = true;
             document.getElementById('btn-enviar-pid').disabled = true;
 
@@ -738,23 +871,12 @@
         }
 
         function toggleBloqueoControles(bloquear) {
-            ['sp', 'kp', 'ki', 'kd'].forEach(p => {
-                const slider = document.getElementById(`slider-${p}`);
-                const input = document.getElementById(`input-${p}`);
-                slider.disabled = bloquear;
-                input.disabled = bloquear;
-
-                if (bloquear) {
-                    slider.className = `w-full h-2 bg-slate-950 rounded-lg appearance-none opacity-50 cursor-not-allowed border border-slate-800 slider-${p}`;
-                    input.className = `w-16 bg-slate-950 border border-slate-800 rounded px-1.5 py-0.5 font-mono text-right text-xs opacity-50 cursor-not-allowed`;
-                } else {
-                    slider.className = `w-full h-2 bg-slate-950 rounded-lg appearance-none cursor-pointer border border-slate-800 slider-${p}`;
-                    input.className = `w-16 bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 font-mono text-right text-xs cursor-text`;
-                }
-            });
-
-            document.getElementById('btn-preset-suave').disabled = bloquear;
-            document.getElementById('btn-preset-agresivo').disabled = bloquear;
+            // sp, kp, ki, kd (bloqueo base por falta de turno)
+            if (bloquear) {
+                aplicarBloqueoPorOrigen(); // ya maneja los disabled de sliders
+            } else {
+                aplicarBloqueoPorOrigen(); // vuelve a aplicar según origen
+            }
         }
 
         function iniciarTimerTurno() {
@@ -795,21 +917,24 @@
         }
 
         function renovarActividad() {
-            tiempoInactividad = 15 * 60; // Renueva a 15 minutos
+            tiempoInactividad = 15 * 60;
             document.getElementById('modal-inactividad').classList.add('hidden');
         }
 
+        // =====================================================================
+        // TABLA / CSV
+        // =====================================================================
         function actualizarTablaResumen() {
             const tbody = document.getElementById('summary-table-body');
             if (dataHistory.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="6" class="p-3 text-center text-slate-600">No hay datos registrados en este experimento.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="7" class="p-3 text-center text-slate-600">No hay datos registrados en este experimento.</td></tr>`;
                 return;
             }
-
             tbody.innerHTML = '';
             const muestra = dataHistory.slice(-50).reverse();
             muestra.forEach(r => {
                 const tr = document.createElement('tr');
+                const origenCls = r.origen === 'MANUAL' ? 'text-violet-400' : 'text-sky-400';
                 tr.innerHTML = `
                     <td class="p-2">${r.hora}</td>
                     <td class="p-2 text-emerald-400">${r.pv}</td>
@@ -817,6 +942,7 @@
                     <td class="p-2 text-blue-400">${r.pwm}</td>
                     <td class="p-2 text-cyan-400">${r.rpm}</td>
                     <td class="p-2 text-slate-300">${r.kp || '-'}/${r.ki || '-'}/${r.kd || '-'}</td>
+                    <td class="p-2 ${origenCls}">${r.origen || 'REMOTO'}</td>
                 `;
                 tbody.appendChild(tr);
             });
@@ -827,21 +953,11 @@
                 alert("No hay datos registrados para exportar.");
                 return;
             }
-
-            let csvContent = "\uFEFFsep=;\r\nHora;PV_cm;SP_cm;PWM_pct;RPM;Vel_cm_s;Acc_cm_s2;Kp;Ki;Kd\r\n";
+            let csvContent = "\uFEFFsep=;\r\nHora;PV_cm;SP_cm;PWM_pct;RPM;Vel_cm_s;Acc_cm_s2;Kp;Ki;Kd;Origen\r\n";
             dataHistory.forEach(r => {
-                const pvFmt = r.pv.toString().replace('.', ',');
-                const spFmt = r.sp.toString().replace('.', ',');
-                const pwmFmt = r.pwm.toString().replace('.', ',');
-                const velFmt = r.vel.toString().replace('.', ',');
-                const accFmt = r.acc.toString().replace('.', ',');
-                const kpFmt = r.kp.toString().replace('.', ',');
-                const kiFmt = r.ki.toString().replace('.', ',');
-                const kdFmt = r.kd.toString().replace('.', ',');
-
-                csvContent += `${r.hora};${pvFmt};${spFmt};${pwmFmt};${r.rpm};${velFmt};${accFmt};${kpFmt};${kiFmt};${kdFmt}\r\n`;
+                const f = v => v.toString().replace('.', ',');
+                csvContent += `${r.hora};${f(r.pv)};${f(r.sp)};${f(r.pwm)};${r.rpm};${f(r.vel)};${f(r.acc)};${f(r.kp)};${f(r.ki)};${f(r.kd)};${r.origen || 'REMOTO'}\r\n`;
             });
-
             const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
             const link = document.createElement("a");
