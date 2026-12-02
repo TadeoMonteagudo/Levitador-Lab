@@ -4,8 +4,8 @@
 import network
 import time
 
-WIFI_SSID = "MGSV"
-WIFI_PASS = "Dream12.,"
+WIFI_SSID = "-----"
+WIFI_PASS = "-----"
 
 
 def conectar_wifi(timeout_s=25):
