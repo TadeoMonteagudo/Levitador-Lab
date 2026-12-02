@@ -19,8 +19,8 @@ from pid import PID
 # ============================================================
 # 1. CONFIGURACIÓN
 # ============================================================
-WIFI_SSID = "MGSV"
-WIFI_PASS = "Dream12.,"
+WIFI_SSID = "-----"
+WIFI_PASS = "-----"
 
 MQTT_BROKER = "broker.hivemq.com"
 MQTT_PORT   = 1883
